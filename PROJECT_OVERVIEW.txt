@@ -1,0 +1,206 @@
+================================================================================
+ATTENDANCE MANAGEMENT SYSTEM (AMS) — PROJECT OVERVIEW
+Sri Ramakrishna Polytechnic College (SRPTC)
+================================================================================
+
+1. WHAT THIS PROJECT IS FOR
+--------------------------------------------------------------------------------
+This project is a full-stack web application built for Sri Ramakrishna
+Polytechnic College (SRPTC) to digitize, automate, and monitor student
+attendance across all academic departments.
+
+It replaces manual paper registers with:
+- Hour-wise (8 periods/day: Hour 1 to Hour 8) attendance marking featuring an
+  automatic cascading rule.
+- Direct recording of faculty attendance (no HOD approval bottleneck for
+  attendance; HODs have read-only visibility).
+- On-Duty (OD) and Medical Leave (ML) request workflows with HOD approval.
+- Student roster management (add/edit/delete, faculty change requests, and bulk
+  import from Excel .xlsx and Word .docx files).
+- Automatic low-attendance defaulter detection (below 75%) and alert
+  notifications.
+- College-wide analytics dashboards, monthly history calendars, CSV/Excel
+  exports, and printable reports.
+- Mobile-friendly responsive UI with dedicated phone card layouts and desktop
+  tables.
+
+
+2. SUPPORTED DEPARTMENTS & STRUCTURE
+--------------------------------------------------------------------------------
+Configured in src/utils/studentUtils.js:
+- Mechanical (MECH)
+- Automobile (AUTO)
+- Civil (CIVIL)
+- Electrical and Electronic (EEE)
+- Electronics and Communication (ECE)
+- Computer (COMP) — uses Sections A and B
+- Communication and Computer Networking (CCN)
+
+All departments except Computer use a single section ("Single"). Academic years
+supported are 1st Year, 2nd Year, and 3rd Year.
+
+
+3. TECH STACK
+--------------------------------------------------------------------------------
+- Frontend:        React 19, Vite 8, React Router DOM 7
+- Styling & UI:    Tailwind CSS v4, Lucide React icons, Framer Motion, GSAP
+- Charts:          Recharts (BarChart, DonutChart, LineChart, WaveChart)
+- Import/Export:   xlsx (Excel .xlsx), mammoth (Word .docx), custom CSV &
+                   HTML print utilities
+- Backend / DB:    Supabase (PostgreSQL + Realtime subscriptions)
+- Deployment:      Vercel SPA configuration (vercel.json)
+
+
+4. USER ROLES & PORTALS
+--------------------------------------------------------------------------------
+Entry point: src/pages/Landing.jsx -> src/pages/auth/Login.jsx
+Route protection: ProtectedRoute in src/routes/AppRoutes.jsx
+
+A. Faculty Portal (/faculty/*)
+   - /faculty/submit          (SubmitAttendance.jsx)
+     Submit hour-wise absentee counts by date, hour, department, year, and
+     section, and view submission history.
+   - /faculty/detailed-submit (DetailedAttendance.jsx)
+     8-Hour Automatic Cascading Attendance grid (H1–H8) per student, student
+     search, Confirm Attendance modal, and Modification History panel.
+   - /faculty/leave-requests  (LeaveRequests.jsx)
+     Submit OD / ML requests for students and track approval status.
+   - /faculty/students        (faculty/ManageStudents.jsx)
+     View student details and submit student Add/Delete requests to HOD.
+   - /faculty/defaulters      (shared/LowAttendanceWarnings.jsx)
+     View students below 75% attendance and send warning alerts.
+
+B. HOD Portal (/hod/*)
+   - /hod/dashboard           (HodOverview.jsx)
+     Department stats, year-wise attendance bar chart, missing submissions
+     tracker with alert buttons, and view-only attendance records.
+   - /hod/detailed-review     (DetailedAttendanceReview.jsx)
+     Read-only view of hour-wise detailed attendance and absentees per session.
+   - /hod/leave-approvals     (LeaveApprovals.jsx)
+     Approve or reject student OD/ML requests.
+   - /hod/students            (hod/ManageStudents.jsx)
+     Approve or reject faculty requests to add or remove students.
+   - /hod/defaulters          (shared/LowAttendanceWarnings.jsx)
+     Department-level low-attendance monitoring and warning alerts.
+   - /hod/mark & /hod/summary (HodDashboard.jsx, AttendanceSummary.jsx)
+     Direct hour-wise attendance marking and summary rollup.
+
+C. Principal / Admin Portal (/admin/*)
+   - /admin/dashboard         (AdminDashboard.jsx)
+     College-wide today's attendance stats across all departments (averaged
+     across submitted hours per class), weekly/monthly wave charts, department
+     drill-down modals, CSV export, and monthly calendar history
+     (AttendanceHistory.jsx).
+
+D. Super Admin Portal (/superadmin/*)
+   - /superadmin/dashboard    (SuperAdminDashboard.jsx)
+     System-wide user/student counts and multi-sheet Excel exports
+     (College_Student_Registry.xlsx and attendance summaries).
+   - /superadmin/users        (ManageUsers.jsx)
+     Create, edit, and delete Faculty, HOD, Admin, and Super Admin accounts.
+   - /superadmin/students     (superadmin/ManageStudents.jsx)
+     Full student CRUD and bulk import from Excel (.xlsx) and Word (.docx).
+
+
+5. 8-HOUR CASCADING ATTENDANCE SYSTEM
+--------------------------------------------------------------------------------
+Implemented in src/utils/hourAttendanceUtils.js, src/context/AppContext.jsx,
+and src/pages/faculty/DetailedAttendance.jsx:
+
+- All 8 hours (Hour 1 .. Hour 8) default to "Present" for each student on a
+  given date (or "OD"/"ML" locked if the student has an approved leave).
+- Cascade Rule: When staff toggles any hour H (H1..H8) between Present and
+  Absent, hours before H (1..H-1) remain unchanged, and hour H through Hour 8
+  automatically update to the newly selected status.
+- Changes are staged in the UI and persisted to Supabase (detailed_sessions,
+  attendance_sessions, and attendance_modification_history) when the user clicks
+  "Confirm Attendance" -> "Confirm & Save".
+- Every modification logs student reg no, name, hour changed, old -> new status,
+  affected hour range (e.g., H2-H8), staff username, and timestamp.
+
+
+6. PROJECT FOLDER & FILE STRUCTURE
+--------------------------------------------------------------------------------
+e:\attendance-main\attendance-main\
+├── .env                         Supabase URL & anon/publishable key
+├── index.html                   HTML entry point
+├── package.json                 Dependencies and npm scripts
+├── vite.config.js               Vite config (dev server port 3001)
+├── vercel.json                  SPA rewrite rules for Vercel
+├── supabase_schema.sql          PostgreSQL schema, RLS policies, Realtime, grants
+├── PROJECT_OVERVIEW.txt         This documentation file
+├── full_project_structure.txt   Directory tree snapshot
+├── implementation_plan.md       Prior planning notes
+│
+├── src/
+│   ├── App.jsx                  Root component (AppProvider + BrowserRouter)
+│   ├── main.jsx                 React DOM mount
+│   ├── index.css                Tailwind v4 theme & responsive utility styles
+│   ├── lib/
+│   │   └── supabase.js          Supabase client initialization
+│   ├── context/
+│   │   └── AppContext.jsx       Global state, Supabase queries, Realtime & alerts
+│   ├── routes/
+│   │   └── AppRoutes.jsx        Role-based routes and ProtectedRoute
+│   ├── utils/
+│   │   ├── studentUtils.js      HOURS, DEPARTMENTS, dept/section normalizers
+│   │   ├── hourAttendanceUtils.js 8-hour cascade logic & deterministic IDs
+│   │   ├── exportCSV.js         CSV download helper
+│   │   ├── printReport.js       Printable class attendance report
+│   │   ├── printDepartmentReport.js Printable department report
+│   │   └── printSectionReport.js    Printable section report
+│   ├── components/
+│   │   ├── layout/              PageWrapper.jsx, Sidebar.jsx, Topbar.jsx
+│   │   ├── shared/              AttendanceTable.jsx, FilterBar.jsx, StatCard.jsx,
+│   │   │                        LoadingScreen.jsx
+│   │   ├── charts/              BarChart.jsx, DonutChart.jsx, LineChart.jsx,
+│   │   │                        WaveChart.jsx
+│   │   ├── ui/                  Button, Card, Input, Select, Badge, Toast,
+│   │   │                        PrintDropdown, StarsBackground, SplitText, etc.
+│   │   └── IntroSplash.jsx      Splash animation component
+│   └── pages/
+│       ├── Landing.jsx          Portal selector landing page
+│       ├── auth/Login.jsx       Role-based login screen
+│       ├── faculty/             SubmitAttendance, DetailedAttendance,
+│       │                        LeaveRequests, ManageStudents
+│       ├── hod/                 HodOverview, DetailedAttendanceReview,
+│       │                        LeaveApprovals, ManageStudents, HodDashboard,
+│       │                        AttendanceSummary
+│       ├── admin/               AdminDashboard, AttendanceHistory
+│       ├── superadmin/          SuperAdminDashboard, ManageUsers, ManageStudents
+│       └── shared/              LowAttendanceWarnings
+│
+├── scripts/                     Database utilities (queryUsers.js,
+│                                migrate-from-backup.cjs, seedSupabase.js, etc.)
+├── .backup-data/data.json       Local JSON backup (users, students, etc.)
+├── .backup-server/              Legacy Express/JSON mock server (unused)
+├── server/                      Separate server package manifest
+└── AMS/                         Legacy mockData.js copy
+
+
+7. DATABASE SCHEMA (supabase_schema.sql)
+--------------------------------------------------------------------------------
+Tables in Supabase PostgreSQL (with Realtime enabled):
+1. departments                      - Department names & codes
+2. users                            - Staff/Admin credentials, role, department
+3. students                         - Student reg_no, name, gender, year, section
+4. attendance_sessions              - Hour-wise absentee counts per class/date/hour
+                                      (UNIQUE on date, hour, department, year, section)
+5. detailed_sessions                - Hour-wise student absentee lists (JSON)
+6. student_requests                 - Faculty requests to add/delete students
+7. alerts                           - Department & admin notifications
+8. leave_requests                   - Student OD/ML leave requests
+9. attendance_modification_history  - Audit log of 8-hour attendance changes
+
+
+8. RUNNING THE PROJECT LOCALLY
+--------------------------------------------------------------------------------
+1. Open terminal in the nested project folder:
+      cd E:\attendance-main\attendance-main
+2. Install dependencies (if needed):
+      npm install
+3. Start the Vite development server (http://localhost:3001):
+      npm run dev
+4. Build for production:
+      npm run build
+================================================================================

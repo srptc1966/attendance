@@ -1,0 +1,127 @@
+E:\attendance-main\attendance-main\
+├── .env
+├── .gitignore
+├── eslint.config.js
+├── implementation_plan.md
+├── index.html
+├── package-lock.json
+├── package.json
+├── README.md
+├── supabase_schema.sql
+├── vercel.json
+├── vite.config.js
+├── .backup-data\
+│   └── data.json
+├── .backup-server\
+│   ├── local-db.cjs
+│   └── server.cjs
+├── .vscode\
+│   └── settings.json
+├── AMS\
+│   └── src\
+│       └── data\
+│           └── mockData.js
+├── public\
+│   ├── favicon.svg
+│   └── icons.svg
+├── scripts\
+│   ├── check-supabase.cjs
+│   ├── create-tables.sql
+│   ├── deleteTodaySessions.js
+│   ├── fix-tables.cjs
+│   ├── migrate-to-local.cjs
+│   ├── migrate-to-new-supabase.cjs
+│   ├── migrate.cjs
+│   ├── push-missing-data.cjs
+│   ├── queryToday.js
+│   ├── queryUsers.js
+│   ├── resetTodayAbsents.js
+│   ├── seedSupabase.js
+│   ├── testDbConnection.js
+│   ├── testMockData.js
+│   ├── testRealtimeDelete.js
+│   ├── updateAllStudentsDb.js
+│   ├── updateStudentsDb.js
+│   ├── updateStudentsDbB.js
+│   └── updateUsersDb.js
+└── src\
+    ├── App.css
+    ├── App.jsx
+    ├── index.css
+    ├── main.jsx
+    ├── assets\
+    │   ├── hero.png
+    │   ├── react.svg
+    │   └── vite.svg
+    ├── components\
+    │   ├── IntroSplash.jsx
+    │   ├── charts\
+    │   │   ├── BarChart.jsx
+    │   │   ├── DonutChart.jsx
+    │   │   ├── LineChart.jsx
+    │   │   └── WaveChart.jsx
+    │   ├── layout\
+    │   │   ├── PageWrapper.jsx
+    │   │   ├── Sidebar.jsx
+    │   │   └── Topbar.jsx
+    │   ├── shared\
+    │   │   ├── AttendanceTable.jsx
+    │   │   ├── FilterBar.jsx
+    │   │   ├── LoadingScreen.jsx
+    │   │   └── StatCard.jsx
+    │   └── ui\
+    │       ├── Badge.jsx
+    │       ├── BorderGlow.css
+    │       ├── BorderGlow.jsx
+    │       ├── Button.jsx
+    │       ├── Card.jsx
+    │       ├── Input.jsx
+    │       ├── PrintDropdown.jsx
+    │       ├── Select.jsx
+    │       ├── SplitText.jsx
+    │       ├── StarsBackground.jsx
+    │       └── Toast.jsx
+    ├── context\
+    │   └── AppContext.jsx
+    ├── data\
+    │   └── mockData.js
+    ├── lib\
+    │   └── supabase.js
+    ├── pages\
+    │   ├── Landing.jsx
+    │   ├── admin\
+    │   │   ├── AdminDashboard.jsx
+    │   │   ├── AdminLogin.jsx
+    │   │   ├── AttendanceHistory.jsx
+    │   │   └── OverallRecords.jsx
+    │   ├── auth\
+    │   │   └── Login.jsx
+    │   ├── faculty\
+    │   │   ├── DetailedAttendance.jsx
+    │   │   ├── FacultyDashboard.jsx
+    │   │   ├── LeaveRequests.jsx
+    │   │   ├── ManageStudents.jsx
+    │   │   └── SubmitAttendance.jsx
+    │   ├── hod\
+    │   │   ├── AttendanceSummary.jsx
+    │   │   ├── DetailedAttendanceReview.jsx
+    │   │   ├── HodDashboard.jsx
+    │   │   ├── HodLogin.jsx
+    │   │   ├── HodOverview.jsx
+    │   │   ├── LeaveApprovals.jsx
+    │   │   └── ManageStudents.jsx
+    │   ├── shared\
+    │   │   └── LowAttendanceWarnings.jsx
+    │   └── superadmin\
+    │       ├── ManageStudents.jsx
+    │       ├── ManageUsers.jsx
+    │       └── SuperAdminDashboard.jsx
+    ├── routes\
+    │   └── AppRoutes.jsx
+    └── utils\
+        ├── exportCSV.js
+        ├── printDepartmentReport.js
+        ├── printReport.js
+        ├── printSectionReport.js
+        ├── studentUtils.js
+        └── supabaseClient.js
