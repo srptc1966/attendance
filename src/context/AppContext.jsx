@@ -26,14 +26,7 @@ export const AppProvider = ({ children }) => {
 
   const [studentRequests, setStudentRequests] = useState([]);
   const [leaveRequests, setLeaveRequests] = useState([]);
-  const [attendanceHistory, setAttendanceHistory] = useState(() => {
-    try {
-      const saved = localStorage.getItem('ams_attendance_history');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [attendanceHistory, setAttendanceHistory] = useState([]);
 
   // --- Browser Notification Helper ---
   const notifyBrowser = (title, body) => {
@@ -62,6 +55,7 @@ export const AppProvider = ({ children }) => {
   useEffect(() => {
     localStorage.removeItem('ams_alerts');
     localStorage.removeItem('ams_student_requests');
+    localStorage.removeItem('ams_attendance_history');
   }, []);
 
   // Initial Fetch & Realtime subscriptions
@@ -155,84 +149,7 @@ export const AppProvider = ({ children }) => {
           }));
         }
 
-        let finalDetailedList = dbDetailed.sort((a, b) => new Date(b.submittedAt || b.date) - new Date(a.submittedAt || a.date));
-        
-        // If no detailed sessions are found in DB or localStorage, populate default initial sessions
-        if (finalDetailedList.length === 0) {
-          finalDetailedList = [
-            {
-              id: "det-default-1",
-              date: new Date().toISOString().split('T')[0],
-              department: "Computer",
-              year: "3rd Year",
-              section: "B",
-              absenteesCount: 2,
-              absenteesList: [
-                { regNo: "25504377", name: "RITHIK AUSTIN V" },
-                { regNo: "25504383", name: "SABRISH M" }
-              ],
-              submittedBy: "fac_cse",
-              status: "Pending Approval",
-              submittedAt: new Date().toISOString()
-            },
-            {
-              id: "det-default-2",
-              date: "2026-07-29",
-              department: "Computer",
-              year: "3rd Year",
-              section: "A",
-              absenteesCount: 3,
-              absenteesList: [
-                { regNo: "25504328", name: "ABI R" },
-                { regNo: "25504335", name: "C U SRIHARI" },
-                { regNo: "25504339", name: "DHARANEESH V" }
-              ],
-              submittedBy: "fac_cse",
-              status: "Rejected",
-              submittedAt: "2026-07-29T05:55:35.555Z"
-            },
-            {
-              id: "det-default-3",
-              date: "2026-07-28",
-              department: "Computer",
-              year: "3rd Year",
-              section: "B",
-              absenteesCount: 6,
-              absenteesList: [
-                { regNo: "25504377", name: "RITHIK AUSTIN V" },
-                { regNo: "25504389", name: "SARATH S" },
-                { regNo: "25504398", name: "SIVANESH S" },
-                { regNo: "25504399", name: "SIVAPRAKASH M" },
-                { regNo: "24507751", name: "MADHAN B" },
-                { regNo: "25506648", name: "LAKSHANA R" }
-              ],
-              submittedBy: "fac_cse",
-              status: "Rejected",
-              submittedAt: "2026-07-28T04:59:00.256Z"
-            }
-          ];
-          // Try inserting default sessions into DB in background
-          finalDetailedList.forEach(s => {
-            const dbRecord = {
-              id: s.id,
-              date: s.date,
-              department: s.department,
-              year: s.year,
-              section: s.section,
-              absentees_count: s.absenteesCount,
-              absenteesCount: s.absenteesCount,
-              absentees_list: JSON.stringify(s.absenteesList),
-              absenteesList: JSON.stringify(s.absenteesList),
-              submitted_by: s.submittedBy,
-              submittedBy: s.submittedBy,
-              status: s.status,
-              submitted_at: s.submittedAt,
-              submittedAt: s.submittedAt
-            };
-            supabase.from('detailed_sessions').insert([dbRecord]).then(() => {});
-          });
-        }
-
+        const finalDetailedList = dbDetailed.sort((a, b) => new Date(b.submittedAt || b.date) - new Date(a.submittedAt || a.date));
         setDetailedSessions(finalDetailedList);
 
         if (alertsRes.status === 'fulfilled' && alertsRes.value.data) {
@@ -240,35 +157,40 @@ export const AppProvider = ({ children }) => {
         }
 
         if (leaveRes.status === 'fulfilled' && leaveRes.value.data) {
-          setLeaveRequests(leaveRes.value.data.sort((a, b) => new Date(b.created_at) - new Date(a.created_at)));
+          setLeaveRequests(
+            leaveRes.value.data
+              .map(r => ({
+                ...r,
+                studentRegNo: r.studentRegNo || r.student_reg_no,
+                studentName: r.studentName || r.student_name,
+                submittedBy: r.submittedBy || r.submitted_by || 'faculty',
+                submittedAt: r.submittedAt || r.submitted_at || r.created_at
+              }))
+              .sort((a, b) => new Date(b.created_at || b.submittedAt) - new Date(a.created_at || a.submittedAt))
+          );
         }
 
-        // Fetch modification history if table exists
-        try {
-          const histRes = await supabase.from('attendance_modification_history').select('*');
-          if (histRes.data && histRes.data.length > 0) {
-            const mappedHist = histRes.data
-              .map(h => ({
-                id: h.id,
-                date: h.date,
-                department: h.department,
-                year: h.year,
-                section: h.section,
-                studentRegNo: h.student_reg_no,
-                studentName: h.student_name,
-                hour: h.hour,
-                oldStatus: h.old_status,
-                newStatus: h.new_status,
-                affectedHours: h.affected_hours,
-                modifiedBy: h.modified_by,
-                modifiedAt: h.modified_at
-              }))
-              .sort((a, b) => new Date(b.modifiedAt) - new Date(a.modifiedAt));
-            setAttendanceHistory(mappedHist);
-            localStorage.setItem('ams_attendance_history', JSON.stringify(mappedHist.slice(0, 200)));
-          }
-        } catch {
-          // Table may not exist yet; localStorage fallback remains active
+        // Fetch modification history strictly from Supabase
+        const histRes = await supabase.from('attendance_modification_history').select('*');
+        if (histRes.data) {
+          const mappedHist = histRes.data
+            .map(h => ({
+              id: h.id,
+              date: h.date,
+              department: h.department,
+              year: h.year,
+              section: h.section,
+              studentRegNo: h.student_reg_no,
+              studentName: h.student_name,
+              hour: h.hour,
+              oldStatus: h.old_status,
+              newStatus: h.new_status,
+              affectedHours: h.affected_hours,
+              modifiedBy: h.modified_by,
+              modifiedAt: h.modified_at
+            }))
+            .sort((a, b) => new Date(b.modifiedAt) - new Date(a.modifiedAt));
+          setAttendanceHistory(mappedHist);
         }
       } catch (err) {
         console.error("Exception fetching initial data from Supabase:", err);
@@ -859,6 +781,77 @@ export const AppProvider = ({ children }) => {
     }
   };
 
+  const promoteAcademicYear = async ({
+    department = 'All',
+    thirdYearAction = 'alumni', // 'alumni' | 'delete'
+    excludedIds = []
+  }) => {
+    const excludedSet = new Set(excludedIds);
+    const inScope = (s) =>
+      (department === 'All' || normalizeDeptName(s.department) === normalizeDeptName(department)) &&
+      !excludedSet.has(s.id);
+
+    const thirdYears = students.filter(s => inScope(s) && s.year === '3rd Year');
+    const secondYears = students.filter(s => inScope(s) && s.year === '2nd Year');
+    const firstYears = students.filter(s => inScope(s) && s.year === '1st Year');
+
+    try {
+      // 1. Handle 3rd Year first (top-down to avoid mixing cohorts)
+      if (thirdYears.length > 0) {
+        const ids3 = thirdYears.map(s => s.id);
+        if (thirdYearAction === 'delete') {
+          const { error } = await supabase.from('students').delete().in('id', ids3);
+          if (error) throw error;
+        } else {
+          const { error } = await supabase.from('students').update({ year: 'Alumni' }).in('id', ids3);
+          if (error) throw error;
+        }
+      }
+
+      // 2. Promote 2nd Year -> 3rd Year
+      if (secondYears.length > 0) {
+        const ids2 = secondYears.map(s => s.id);
+        const { error } = await supabase.from('students').update({ year: '3rd Year' }).in('id', ids2);
+        if (error) throw error;
+      }
+
+      // 3. Promote 1st Year -> 2nd Year
+      if (firstYears.length > 0) {
+        const ids1 = firstYears.map(s => s.id);
+        const { error } = await supabase.from('students').update({ year: '2nd Year' }).in('id', ids1);
+        if (error) throw error;
+      }
+
+      // Update local state to match DB
+      const ids3Set = new Set(thirdYears.map(s => s.id));
+      const ids2Set = new Set(secondYears.map(s => s.id));
+      const ids1Set = new Set(firstYears.map(s => s.id));
+
+      setStudents(prev => prev.flatMap(s => {
+        if (ids3Set.has(s.id)) {
+          return thirdYearAction === 'delete' ? [] : [{ ...s, year: 'Alumni' }];
+        }
+        if (ids2Set.has(s.id)) return [{ ...s, year: '3rd Year' }];
+        if (ids1Set.has(s.id)) return [{ ...s, year: '2nd Year' }];
+        return [s];
+      }));
+
+      showToast(
+        `Promotion complete: ${firstYears.length} (1st→2nd), ${secondYears.length} (2nd→3rd), ${thirdYears.length} (3rd→${thirdYearAction === 'delete' ? 'Removed' : 'Alumni'})`,
+        'success'
+      );
+      return {
+        promoted1st: firstYears.length,
+        promoted2nd: secondYears.length,
+        graduated3rd: thirdYears.length
+      };
+    } catch (err) {
+      console.error('Error during academic year promotion:', err);
+      showToast('Promotion failed: ' + err.message, 'error');
+      return null;
+    }
+  };
+
   // --- Attendance Methods ---
   const getSessionStudents = (year, section, department, date, hour = 'Hour 1') => {
     const targetDate = date || new Date().toISOString().split('T')[0];
@@ -1102,7 +1095,7 @@ export const AppProvider = ({ children }) => {
       ? historyEntries
       : (historyEntry ? [historyEntry] : []);
 
-    // 1. Record modification history (state + localStorage + Supabase if available)
+    // 1. Record modification history strictly in Supabase + state
     if (entriesToRecord.length > 0) {
       const fullEntries = entriesToRecord.map((entry, idx) => ({
         ...entry,
@@ -1114,16 +1107,8 @@ export const AppProvider = ({ children }) => {
         modifiedBy: submittedBy || 'faculty',
         modifiedAt: nowIso
       }));
-      setAttendanceHistory(prev => {
-        const next = [...fullEntries, ...prev].slice(0, 200);
-        try {
-          localStorage.setItem('ams_attendance_history', JSON.stringify(next));
-        } catch {
-          // ignore storage quota errors
-        }
-        return next;
-      });
-      supabase.from('attendance_modification_history').insert(fullEntries.map(fullEntry => ({
+      setAttendanceHistory(prev => [...fullEntries, ...prev].slice(0, 200));
+      await supabase.from('attendance_modification_history').insert(fullEntries.map(fullEntry => ({
         id: fullEntry.id,
         date: fullEntry.date,
         department: fullEntry.department,
@@ -1137,7 +1122,7 @@ export const AppProvider = ({ children }) => {
         affected_hours: fullEntry.affectedHours,
         modified_by: fullEntry.modifiedBy,
         modified_at: fullEntry.modifiedAt
-      }))).then(() => {});
+      })));
     }
 
     // 2. Persist all affected hours (fromHourIndex .. 7) immediately to detailed_sessions & attendance_sessions
@@ -1524,7 +1509,7 @@ export const AppProvider = ({ children }) => {
     <AppContext.Provider value={{
       auth, login, logout,
       users, addUser, updateUser, deleteUser,
-      students, addStudent, updateStudent, deleteStudent, importStudentsBulk,
+      students, addStudent, updateStudent, deleteStudent, importStudentsBulk, promoteAcademicYear,
       attendance, saveCurrentSession, submitAttendance, getSessionStudents, clearSubmissions,
       approveSubmission, rejectSubmission, forwardSubmission, deleteSubmission,
       detailedSessions, submitDetailedAttendance, saveHourCascadeAttendance, updateDetailedAttendance, approveDetailedAttendance, rejectDetailedAttendance, clearDetailedHistory,

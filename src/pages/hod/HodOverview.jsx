@@ -5,6 +5,7 @@ import { StatCard } from '../../components/shared/StatCard';
 import { Users, TrendingUp, UserX, UserCheck, CheckCircle2, XCircle, AlertCircle } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { BarChart } from '../../components/charts/BarChart';
+import { MonthlyReportCard } from '../../components/shared/MonthlyReportCard';
 
 const HodOverview = () => {
   const { auth, students, attendance, leaveRequests, showToast, sendAlert } = useContext(AppContext);
@@ -153,6 +154,10 @@ const HodOverview = () => {
           </CardContent>
         </Card>
 
+      </div>
+
+      <div className="mb-8">
+        <MonthlyReportCard />
       </div>
 
       {/* Attendance History (View Only) */}

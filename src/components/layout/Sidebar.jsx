@@ -1,6 +1,6 @@
 import React, { useContext } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { ClipboardList, LayoutDashboard, LogOut, Users, GraduationCap, CalendarRange } from 'lucide-react';
+import { ClipboardList, LayoutDashboard, LogOut, Users, GraduationCap, CalendarRange, ArrowUpCircle } from 'lucide-react';
 import { AppContext } from '../../context/AppContext';
 
 export const Sidebar = ({ isOpen, setIsOpen }) => {
@@ -16,6 +16,7 @@ export const Sidebar = ({ isOpen, setIsOpen }) => {
     { name: 'Dashboard', path: '/superadmin/dashboard', icon: LayoutDashboard },
     { name: 'Manage Users', path: '/superadmin/users', icon: Users },
     { name: 'Manage Students', path: '/superadmin/students', icon: GraduationCap },
+    { name: 'Year Promotion', path: '/superadmin/promotion', icon: ArrowUpCircle },
   ];
 
   const adminLinks = [

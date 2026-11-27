@@ -6,6 +6,7 @@ import { WaveChart } from '../../components/charts/WaveChart';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { AppContext } from '../../context/AppContext';
 import { downloadCSV } from '../../utils/exportCSV';
+import { MonthlyReportCard } from '../../components/shared/MonthlyReportCard';
 import AttendanceHistory from './AttendanceHistory';
 
 const AdminDashboard = () => {
@@ -56,35 +57,30 @@ const AdminDashboard = () => {
     return stats;
   };
 
-  // Calculate stats based on actual approved attendance data
+  // Calculate stats based only on classes that actually submitted attendance today (unsubmitted = leave/no class)
   let totalStudents = 0;
   let totalAbsent = 0;
   let totalPresent = 0;
 
   depts.forEach(d => {
-    const dStudents = students.filter(s => s.department === d);
-    const dTotal = dStudents.length;
-
-    // Find approved submissions for this department today (average per class across hours)
     const deptSubs = forwardedSubmissions.filter(s => s.department === d);
-
-    let dAbsent = 0;
     const classKeys = new Set(deptSubs.map(s => `${s.year}|${s.section}`));
+
     classKeys.forEach(key => {
       const [yr, sec] = key.split('|');
+      const classSize = students.filter(
+        s => s.department === d && s.year === yr && s.section === sec
+      ).length;
       const classSubs = deptSubs.filter(s => s.year === yr && s.section === sec);
       const avgAbsent = Math.round(classSubs.reduce((acc, s) => acc + Number(s.absenteesCount), 0) / classSubs.length);
-      dAbsent += avgAbsent;
+
+      totalStudents += classSize;
+      totalAbsent += avgAbsent;
+      totalPresent += Math.max(0, classSize - avgAbsent);
     });
-
-    const dPresent = Math.max(0, dTotal - dAbsent);
-
-    totalStudents += dTotal;
-    totalAbsent += dAbsent;
-    totalPresent += dPresent;
   });
 
-  const overallPercent = totalStudents > 0 ? Math.round((totalPresent / totalStudents) * 100) : 100;
+  const overallPercent = totalStudents > 0 ? Math.round((totalPresent / totalStudents) * 100) : 0;
 
   // Analytics wave chart filters
   const [filterDept, setFilterDept] = useState('All');
@@ -540,6 +536,11 @@ const AdminDashboard = () => {
             </div>
           </CardContent>
         </Card>
+      </div>
+
+      {/* Monthly Attendance Report (Excel / Word) */}
+      <div className="mb-8">
+        <MonthlyReportCard allowAllDepartments />
       </div>
 
       {/* --- Detailed View Modal --- */}

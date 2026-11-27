@@ -5,6 +5,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Ca
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
+import { MonthlyReportCard } from '../../components/shared/MonthlyReportCard';
 import { Clock, Users, History, Search, CheckCircle2, Send } from 'lucide-react';
 import { DEPARTMENTS, HOURS, normalizeDeptName } from '../../utils/studentUtils';
 import { createDefaultHours, toggleHourWithCascade } from '../../utils/hourAttendanceUtils';
@@ -32,6 +33,7 @@ const DetailedAttendance = () => {
   const [pendingChanges, setPendingChanges] = useState([]);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
+  const [sideTab, setSideTab] = useState('monthly'); // 'monthly' | 'history'
 
   const [attendanceGrid, setAttendanceGrid] = useState([]);
   const lastSelectionKeyRef = useRef('');
@@ -160,6 +162,23 @@ const DetailedAttendance = () => {
       normalizeDeptName(h.department) === normDept
     );
   }, [attendanceHistory, selectedDept]);
+
+  // Hour-wise absentees for the updated/modified hours (or hours with absentees)
+  const confirmHourDetails = useMemo(() => {
+    const changedIndices = pendingChanges
+      .map(c => HOURS.indexOf(c.hour))
+      .filter(idx => idx >= 0);
+    const startIdx = changedIndices.length > 0 ? Math.min(...changedIndices) : 0;
+
+    return HOURS.map((hour, idx) => {
+      const absentees = attendanceGrid
+        .filter(s => s.hours?.[idx] === 'Absent')
+        .map(s => ({ regNo: s.regNo, name: s.name }));
+      return { hour, idx, absentees };
+    }).filter(item =>
+      changedIndices.length > 0 ? item.idx >= startIdx : item.absentees.length > 0
+    );
+  }, [attendanceGrid, pendingChanges]);
 
   const handleConfirmAllHours = async () => {
     if (!selectedDept || !selectedYear || !selectedSection || attendanceGrid.length === 0) {
@@ -450,54 +469,81 @@ const DetailedAttendance = () => {
           </Card>
         </div>
 
-        {/* Modification History Card */}
-        <Card className="xl:col-span-1 shadow-md">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="flex items-center gap-2 text-slate-800">
-              <History className="w-5 h-5 text-indigo-600" />
-              Modification History
-            </CardTitle>
-            <span className="text-xs font-bold text-slate-400">{deptHistory.length}</span>
-          </CardHeader>
-          <CardContent>
-            {deptHistory.length === 0 ? (
-              <div className="text-center py-12 text-slate-400">
-                <Clock className="w-12 h-12 mx-auto mb-3 text-slate-300" />
-                <p className="font-medium">No attendance modifications recorded yet.</p>
-                <p className="text-xs mt-1">Changes to any hour (H1–H8) will appear here immediately.</p>
-              </div>
-            ) : (
-              <div className="space-y-3 max-h-[640px] overflow-y-auto custom-scrollbar pr-1">
-                {deptHistory.slice(0, 25).map(entry => (
-                  <div key={entry.id} className="p-3 border border-slate-100 rounded-xl bg-slate-50/80 text-xs space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-slate-800 truncate">{entry.studentName}</span>
-                      <span className="font-mono text-[10px] font-bold text-slate-400">{entry.studentRegNo}</span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold">{entry.hour}</span>
-                      <span className="text-slate-500">:</span>
-                      <span className={entry.oldStatus === 'Present' ? 'text-emerald-700 font-semibold' : 'text-rose-600 font-semibold'}>
-                        {entry.oldStatus}
-                      </span>
-                      <span className="text-slate-400">→</span>
-                      <span className={entry.newStatus === 'Present' ? 'text-emerald-700 font-bold' : 'text-rose-600 font-bold'}>
-                        {entry.newStatus}
-                      </span>
-                      <span className="text-[10px] font-semibold text-slate-500 bg-white px-1.5 py-0.5 rounded border border-slate-200">
-                        {entry.affectedHours}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-[10px] text-slate-400 pt-0.5">
-                      <span>{entry.date} • {entry.year} ({entry.section})</span>
-                      <span>by {entry.modifiedBy}</span>
-                    </div>
+        {/* Right Column: Monthly Report (Excel / Word) & Update Log */}
+        <div className="xl:col-span-1 space-y-4">
+          <div className="flex bg-slate-100 p-1 rounded-xl">
+            <button
+              type="button"
+              onClick={() => setSideTab('monthly')}
+              className={`flex-1 py-2 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                sideTab === 'monthly' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              Monthly Report
+            </button>
+            <button
+              type="button"
+              onClick={() => setSideTab('history')}
+              className={`flex-1 py-2 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                sideTab === 'history' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              Update Log ({deptHistory.length})
+            </button>
+          </div>
+
+          {sideTab === 'monthly' ? (
+            <MonthlyReportCard compact />
+          ) : (
+            <Card className="shadow-md">
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle className="flex items-center gap-2 text-slate-800">
+                  <History className="w-5 h-5 text-indigo-600" />
+                  Modification History
+                </CardTitle>
+                <span className="text-xs font-bold text-slate-400">{deptHistory.length}</span>
+              </CardHeader>
+              <CardContent>
+                {deptHistory.length === 0 ? (
+                  <div className="text-center py-12 text-slate-400">
+                    <Clock className="w-12 h-12 mx-auto mb-3 text-slate-300" />
+                    <p className="font-medium">No attendance modifications recorded yet.</p>
+                    <p className="text-xs mt-1">Changes to any hour (H1–H8) will appear here after confirming.</p>
                   </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                ) : (
+                  <div className="space-y-3 max-h-[640px] overflow-y-auto custom-scrollbar pr-1">
+                    {deptHistory.slice(0, 25).map(entry => (
+                      <div key={entry.id} className="p-3 border border-slate-100 rounded-xl bg-slate-50/80 text-xs space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-slate-800 truncate">{entry.studentName}</span>
+                          <span className="font-mono text-[10px] font-bold text-slate-400">{entry.studentRegNo}</span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold">{entry.hour}</span>
+                          <span className="text-slate-500">:</span>
+                          <span className={entry.oldStatus === 'Present' ? 'text-emerald-700 font-semibold' : 'text-rose-600 font-semibold'}>
+                            {entry.oldStatus}
+                          </span>
+                          <span className="text-slate-400">→</span>
+                          <span className={entry.newStatus === 'Present' ? 'text-emerald-700 font-bold' : 'text-rose-600 font-bold'}>
+                            {entry.newStatus}
+                          </span>
+                          <span className="text-[10px] font-semibold text-slate-500 bg-white px-1.5 py-0.5 rounded border border-slate-200">
+                            {entry.affectedHours}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-[10px] text-slate-400 pt-0.5">
+                          <span>{entry.date} • {entry.year} ({entry.section})</span>
+                          <span>by {entry.modifiedBy}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+        </div>
 
       </div>
 
@@ -513,23 +559,42 @@ const DetailedAttendance = () => {
             </div>
 
             <div className="text-slate-600 text-sm mb-5 space-y-3">
-              <p>Please review the summary before confirming attendance for all 8 hours:</p>
+              <p>Review the updated hour-wise absentees before confirming:</p>
               <div className="bg-slate-50 p-3 rounded-lg border border-slate-100 space-y-1">
                 <div><strong>Date:</strong> {date}</div>
                 <div><strong>Class:</strong> {selectedDept} • {selectedYear} - Section {selectedSection}</div>
                 <div><strong>Total Students:</strong> {attendanceGrid.length}</div>
               </div>
 
-              <div className="grid grid-cols-4 gap-2 pt-1">
-                {HOURS.map((h, idx) => (
-                  <div key={h} className="bg-slate-50 border border-slate-200 rounded-lg p-2 text-center">
-                    <div className="text-[11px] font-bold text-slate-500">H{idx + 1}</div>
-                    <div className={`text-sm font-extrabold ${hourAbsentCounts[idx] > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-                      {hourAbsentCounts[idx]} Abs
+              {confirmHourDetails.length === 0 ? (
+                <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold text-center">
+                  All students are Present across all 8 hours.
+                </div>
+              ) : (
+                <div className="space-y-2.5 max-h-56 overflow-y-auto custom-scrollbar pr-1">
+                  {confirmHourDetails.map(item => (
+                    <div key={item.hour} className="border border-slate-200 rounded-xl p-2.5 bg-slate-50/70">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-xs font-bold text-indigo-700">{item.hour}</span>
+                        <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                          item.absentees.length > 0 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'
+                        }`}>
+                          {item.absentees.length > 0 ? `${item.absentees.length} Absent` : 'All Present'}
+                        </span>
+                      </div>
+                      {item.absentees.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {item.absentees.map(st => (
+                            <span key={st.regNo} className="text-[11px] bg-white border border-rose-200 text-rose-900 px-2 py-0.5 rounded-md font-medium">
+                              <strong className="font-mono">{st.regNo}</strong> {st.name}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="flex items-center justify-end gap-3">

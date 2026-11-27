@@ -23,6 +23,7 @@ import LeaveApprovals from '../pages/hod/LeaveApprovals';
 import SuperAdminDashboard from '../pages/superadmin/SuperAdminDashboard';
 import ManageUsers from '../pages/superadmin/ManageUsers';
 import SuperAdminManageStudents from '../pages/superadmin/ManageStudents';
+import YearPromotion from '../pages/superadmin/YearPromotion';
 import ManageStudents from '../pages/faculty/ManageStudents';
 import FacultySubmitAttendance from '../pages/faculty/SubmitAttendance';
 import DetailedAttendance from '../pages/faculty/DetailedAttendance';
@@ -61,6 +62,11 @@ const AppRoutes = () => {
       <Route path="/superadmin/students" element={
         <ProtectedRoute allowedRole="superadmin">
           <SuperAdminManageStudents />
+        </ProtectedRoute>
+      } />
+      <Route path="/superadmin/promotion" element={
+        <ProtectedRoute allowedRole="superadmin">
+          <YearPromotion />
         </ProtectedRoute>
       } />
 
